@@ -1,10 +1,11 @@
 #include <WiFi.h>
 #include <WiFiUdp.h>
 #include <Adafruit_NeoPixel.h>
+#include <ArduinoOTA.h>
 
-#define NUMPIXELS 8
+#define NUMPIXELS 4
 // --- Network Settings ---
-IPAddress local_IP(192, 168, 0, 201);
+IPAddress local_IP(192, 168, 0, 212);
 IPAddress gateway(192, 168, 0, 1);
 IPAddress subnet(255, 255, 255, 0);
 
@@ -20,7 +21,7 @@ struct LEDData{
   uint8_t g;
   uint8_t b;
 };
-const int ledpin = 12;
+const int ledpin = 16;
 LEDData leds[NUMPIXELS];
 Adafruit_NeoPixel pixels(NUMPIXELS, ledpin, NEO_GRB + NEO_KHZ800);
 
@@ -54,14 +55,19 @@ void setup() {
   // 3. Start UDP Server
   udp.begin(localUdpPort);
   Serial.printf("UDP server listening on IP %s, port %d\n", WiFi.localIP().toString().c_str(), localUdpPort);
+
+  ArduinoOTA.begin();
+  Serial.println("Started OTA");
 }
 
 int framecount = 0;
 void loop() {
+  ArduinoOTA.handle();
+  
   int packetSize = udp.parsePacket();
 
   if (packetSize > 0) {
-    // If it's the correct size for our 8 LEDs (24 bytes)
+    // If it's the correct size for our 4 LEDs (12 bytes)
     if (packetSize == sizeof(leds)) {
       udp.read((char*)leds, sizeof(leds));
       for (int i = 0; i < NUMPIXELS; i++) {
